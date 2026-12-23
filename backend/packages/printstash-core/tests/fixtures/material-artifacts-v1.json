@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "encoding": "latin1",
+  "artifacts": [
+    {
+      "project": "single",
+      "slicer": "synthetic",
+      "version": "1",
+      "profile": "test-0.4",
+      "format": "gcode",
+      "plate": 1,
+      "sha256": "8f7b0dedb594d309b6bea1ebcc61a9ee6bc388d2bcf7a14afc2c5051f00e2af1",
+      "content": "; filament used [g] = 2.5\n; filament_type = PLA\n; filament: 1\nT0\n; T9\nM104 T3 S200\nG1 E1\n",
+      "inputs": [
+        0
+      ],
+      "reject": null
+    },
+    {
+      "project": "pair",
+      "slicer": "synthetic",
+      "version": "1",
+      "profile": "test-0.4",
+      "format": "gcode",
+      "plate": 1,
+      "sha256": "f50c1600ff7d1cb5bcedd0b9b6d66df64162621e168307a02ce7e864558e114e",
+      "content": "; filament used [g] = 2.5\n; filament_type = PLA;PETG;PLA;ABS\n; T7\nM104 T9 S195\n; filament: 3\nT2\nG1 E1\n",
+      "inputs": [
+        2
+      ],
+      "reject": "multiple configured materials"
+    },
+    {
+      "project": "pair",
+      "slicer": "synthetic",
+      "version": "1",
+      "profile": "test-0.4",
+      "format": "gcode",
+      "plate": 2,
+      "sha256": "9f72d401dd912127950015e46b1703dd60ae28b33098e876ea76d02046979b17",
+      "content": "; filament used [g] = 2.5\n; filament_type = PLA;PETG;PLA;ABS\n; T7\nM104 T9 S195\n; filament: 1,4\nT0\nG1 E1\nT3\nG1 E1\n",
+      "inputs": [
+        0,
+        3
+      ],
+      "reject": "multiple tools"
+    },
+    {
+      "project": "manual",
+      "slicer": "synthetic",
+      "version": "1",
+      "profile": "test-0.4",
+      "format": "gcode",
+      "plate": 1,
+      "sha256": "39426c4a6cecdc652c04f01abc1e25c0d732fe67fec777d05ea3d5bb21897f1c",
+      "content": "; filament used [g] = 2.5\n; filament_type = PLA\n; filament: 1\nT0\nM600\nG1 E1\n",
+      "inputs": [
+        0
+      ],
+      "reject": "unverified feed change"
+    },
+    {
+      "project": "IDEX",
+      "slicer": "synthetic",
+      "version": "1",
+      "profile": "test-0.4",
+      "format": "gcode",
+      "plate": 1,
+      "sha256": "a4ac2f138ffabd0d2d9a33663b772eb4a566af830b1169a72e3be6a3b28621e8",
+      "content": "; filament used [g] = 2.5\n; filament_type = PLA\n; filament: 1\nT0\nSET_DUAL_CARRIAGE CARRIAGE=1 MODE=COPY\nG1 E1\n",
+      "inputs": [
+        0
+      ],
+      "reject": "unverified feed change"
+    },
+    {
+      "project": "mixed",
+      "slicer": "synthetic",
+      "version": "1",
+      "profile": "test-0.4",
+      "format": "gcode",
+      "plate": 1,
+      "sha256": "a61a265412106977f52922bdec05322b543e539d824f77736d1fc48ef27f18b4",
+      "content": "; filament used [g] = 2.5\n; filament_type = PLA\n; filament: 1\nT0\nM563 P0 D0:1\nG1 E1\n",
+      "inputs": [
+        0
+      ],
+      "reject": "unverified feed change"
+    },
+    {
+      "project": "opaque",
+      "slicer": "synthetic",
+      "version": "1",
+      "profile": "test-0.4",
+      "format": "binary",
+      "plate": 1,
+      "sha256": "c7b00d2e5c4f73f671c7bc2d2bc4e851b1df7db12c29836856ab062d16ccc425",
+      "content": "\u0000\u00ff\u0001T1\n",
+      "inputs": [],
+      "reject": "unsupported binary"
+    }
+  ]
+}
