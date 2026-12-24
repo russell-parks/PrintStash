@@ -93,7 +93,7 @@ class TestCfsInventory:
             {"materialBoxs": None},
             {"materialBoxs": [{"type": 0, "id": 1}]},
             {"materialBoxs": ["bad"]},
-            {"materialBoxs": [{"type": 0, "id": 1, "materials": [None]}]},
+            {"materialBoxs": [{"type": 0, "id": 1, "materials": [None] * 4}]},
         ],
     )
     def test_invalid_report(self, bad):
