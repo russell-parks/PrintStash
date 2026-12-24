@@ -14,7 +14,9 @@ from printstash_core_testkit.material_routing import Inventory
 from ..paths import FIXTURES_DIR
 
 DATA = json.loads((FIXTURES_DIR / "material-routing-v1.json").read_text())
-CFS = PrinterSnapshot(material_slots=cfs_slots(DATA["cfs"]["boxsInfo"]))
+SLOTS = cfs_slots(DATA["cfs"]["boxsInfo"], complete=True)
+assert SLOTS is not None
+CFS = PrinterSnapshot(material_slots=SLOTS)
 KEY = DATA["cfs"]["chosen"]
 
 
@@ -190,3 +192,73 @@ class TestInventory:
         assert inventory.binding("a", 1, KEY) is None
         inventory.observe(CFS, session=0, tick=12)
         assert first != inventory.binding("a", 1, KEY)
+
+    def test_binding_checks_requested_head(self):
+        view = Inventory("P", lambda: 2)
+        report = PrinterSnapshot.from_legacy_payload(DATA["views"][2]["input"])
+        view.observe(report, session=0, tick=1)
+        assert view.binding("a", 1, "left", head="H2") is None
+        assert view.binding("a", 1, "right", head="H2") is None
+        valid = view.binding("a", 1, "left", head="H1")
+        assert valid is not None and valid.head == "H1"
+        duplicate = replace(report, material_tools=report.material_tools * 2)
+        view.observe(duplicate, session=0, tick=2)
+        assert view.binding("a", 1, "left", head="H1") is None
+
+    def test_recovery_preserves_facts(self, inventory):
+        before = inventory.binding("a", 1, KEY)
+        revision = inventory.revision
+        inventory.clock.return_value = 15
+        inventory.observe(CFS, session=0, tick=15)
+        after = inventory.binding("a", 1, KEY)
+        assert inventory.revision == revision
+        assert after is not None and before != after
+
+    def test_source_isolation(self):
+        view = Inventory("P", lambda: 2, origin="cfs")
+        view.observe(CFS, session=0, tick=1, origin="cfs")
+        view.observe(PrinterSnapshot(), session=0, tick=2, origin="manual")
+        selected = view.binding("a", 1, KEY)
+        assert selected is not None and selected.origin == "cfs"
+        assert view.snapshot == CFS
+
+    def test_incomplete_inventory(self):
+        clock = Mock(return_value=10)
+        view = Inventory("P", clock, origin="cfs")
+        full = DATA["cfs"]["boxsInfo"]
+        view.observe_cfs(full, session=0, tick=5, complete=True)
+        view.observe_cfs({}, session=0, tick=8, complete=True)
+        assert view.choices()[2][2] == "stale"
+        view.observe_cfs(full, session=0, tick=10, complete=True)
+        before = view.binding("a", 1, KEY)
+        assert before is not None
+        clock.return_value = 14
+        view.observe_cfs({"materialBoxs": []}, session=0, tick=12, complete=False)
+        view.observe_cfs(full, session=0, tick=11, complete=True)
+        assert view.snapshot == CFS
+        assert view.choices()[2][2] == "stale"
+        view.observe_cfs(full, session=0, tick=13, complete=True)
+        after = view.binding("a", 1, KEY)
+        assert after is not None and before != after
+        view.observe_cfs({"materialBoxs": []}, session=0, tick=14, complete=True)
+        assert view.choices() == []
+
+    def test_delayed_refresh_after_expiry(self, inventory):
+        old = inventory.binding("a", 1, KEY)
+        inventory.clock.return_value = 15
+        assert inventory.binding("a", 1, KEY) is None
+        inventory.observe(CFS, session=0, tick=14)
+        new = inventory.binding("a", 1, KEY)
+        assert new is not None and new != old
+
+    def test_malformed_after_reconnect(self):
+        view = Inventory("P", lambda: 4, origin="cfs")
+        full = DATA["cfs"]["boxsInfo"]
+        view.observe_cfs(full, session=0, tick=1, complete=True)
+        view.reconnect()
+        view.observe_cfs(full, session=1, tick=2, complete=True)
+        view.observe_cfs({"materialBoxs": None}, session=0, tick=3, complete=True)
+        assert view.binding("a", 1, KEY) is not None
+        view.observe_cfs({"materialBoxs": None}, session=1, tick=4, complete=True)
+        assert view.snapshot == CFS
+        assert view.binding("a", 1, KEY) is None

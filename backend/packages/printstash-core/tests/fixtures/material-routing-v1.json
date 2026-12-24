@@ -10,7 +10,10 @@
           {"id": 3, "state": 1, "type": "PLA", "color": "#0ffffff"}
         ]},
         {"id": 2, "type": 0, "state": 1, "materials": [
-          {"id": 2, "state": 1, "type": "PETG", "color": "#0000000"}
+          {"id": 0, "state": 0},
+          {"id": 1, "state": 0},
+          {"id": 2, "state": 1, "type": "PETG", "color": "#0000000"},
+          {"id": 3, "state": 0}
         ]}
       ]
     },

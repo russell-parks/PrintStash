@@ -1,6 +1,6 @@
 """Decode a full Creality boxsInfo report into printer-local CFS sources.
 
-An empty result means there are no trustworthy CFS sources in this report.
+Synthetic IDs and colors await hardware confirmation.
 The external holder has a separate identity and is outside this contract.
 """
 
@@ -37,31 +37,42 @@ def _slot(
     )
 
 
-def cfs_slots(report: Mapping[str, object]) -> tuple[MaterialSlotSnapshot, ...]:
+def cfs_slots(
+    report: Mapping[str, object], *, complete: bool
+) -> tuple[MaterialSlotSnapshot, ...] | None:
+    """Return None for no update and () for confirmed removal.
+
+    The transport must establish completeness. On ValueError keep previous
+    observations stale instead of replacing a source with partial data.
+    """
+    if "materialBoxs" not in report:
+        return None
+    if complete is not True:
+        raise ValueError("Incomplete CFS report")
     boxes = report.get("materialBoxs")
     if not isinstance(boxes, list):
-        return ()
+        raise ValueError("Invalid CFS inventory")
     units: set[int] = set()
     slots: dict[tuple[int, int], MaterialSlotSnapshot] = {}
     for box in boxes:
         if not isinstance(box, dict):
-            return ()
+            raise ValueError("Invalid CFS inventory")
         unit, kind = box.get("id"), box.get("type")
         if type(unit) is not int or type(kind) is not int:
-            return ()
+            raise ValueError("Invalid CFS inventory")
         if kind == 1 and unit == 0:
             continue
         if kind != 0 or not 1 <= unit <= 4 or unit in units:
-            return ()
+            raise ValueError("Invalid CFS inventory")
         units.add(unit)
         materials = box.get("materials")
-        if not isinstance(materials, list):
-            return ()
+        if not isinstance(materials, list) or len(materials) != 4:
+            raise ValueError("Invalid CFS inventory")
         for item in materials:
             if not isinstance(item, dict):
-                return ()
+                raise ValueError("Invalid CFS inventory")
             index = item.get("id")
             if type(index) is not int or not 0 <= index < 4 or (unit, index) in slots:
-                return ()
+                raise ValueError("Invalid CFS inventory")
             slots[unit, index] = _slot(unit, index, box.get("state"), item)
     return tuple(slots[key] for key in sorted(slots))

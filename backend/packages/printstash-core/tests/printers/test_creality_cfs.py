@@ -18,7 +18,9 @@ def cfs():
 
 
 def _read(report):
-    return PrinterSnapshot(material_slots=cfs_slots(report)).material_slots
+    slots = cfs_slots(report, complete=True)
+    assert slots is not None
+    return PrinterSnapshot(material_slots=slots).material_slots
 
 
 class TestCfsInventory:
@@ -62,7 +64,8 @@ class TestCfsInventory:
         first = cfs["boxsInfo"]["materialBoxs"][0]
         target = first if field == "box" else first["materials"][0]
         target["id"] = bad
-        assert _read(cfs["boxsInfo"]) == ()
+        with pytest.raises(ValueError):
+            _read(cfs["boxsInfo"])
 
     @pytest.mark.parametrize(
         "online,state,expected",
@@ -87,7 +90,6 @@ class TestCfsInventory:
     @pytest.mark.parametrize(
         "bad",
         [
-            {},
             {"materialBoxs": None},
             {"materialBoxs": [{"type": 0, "id": 1}]},
             {"materialBoxs": ["bad"]},
@@ -95,10 +97,23 @@ class TestCfsInventory:
         ],
     )
     def test_invalid_report(self, bad):
-        assert _read(bad) == ()
+        with pytest.raises(ValueError):
+            _read(bad)
 
     def test_external_is_not_a_box(self, cfs):
         report = cfs["boxsInfo"]
         before = _read(report)
         report["materialBoxs"].insert(0, {"type": 1, "id": 0, "materials": []})
         assert _read(report) == before
+
+    def test_report_authority(self):
+        assert cfs_slots({}, complete=True) is None
+        assert cfs_slots({"materialBoxs": []}, complete=True) == ()
+        with pytest.raises(ValueError):
+            cfs_slots({"materialBoxs": []}, complete=False)
+
+    def test_partial_second_unit(self, cfs):
+        report = cfs["boxsInfo"]
+        report["materialBoxs"][1]["materials"].pop()
+        with pytest.raises(ValueError):
+            _read(report)
